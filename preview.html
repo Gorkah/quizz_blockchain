@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blockchain Quiz Practice</title>
+<style>
+:root {
+  --bg:#f6f7fb; --card:#ffffff; --text:#172033; --muted:#647084; --accent:#3b82f6;
+  --ok:#16a34a; --bad:#dc2626; --warn:#f59e0b; --border:#d9dee8;
+}
+* { box-sizing:border-box; }
+body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background:var(--bg); color:var(--text); }
+header { padding:28px 18px; background:linear-gradient(135deg,#172033,#334155); color:white; }
+.wrap { max-width:980px; margin:0 auto; }
+h1 { margin:0 0 6px; font-size:clamp(1.6rem,4vw,2.4rem); }
+.subtitle { opacity:.9; margin:0; }
+.toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:16px 0; }
+select, button { border:1px solid var(--border); border-radius:12px; padding:10px 12px; font-size:15px; background:white; }
+button { cursor:pointer; font-weight:650; }
+button.primary { background:var(--accent); color:white; border-color:var(--accent); }
+button.ghost { background:transparent; }
+.stats { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:16px 0; }
+.stat { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; }
+.stat b { display:block; font-size:1.4rem; }
+.card { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:20px; box-shadow:0 10px 30px rgba(15,23,42,.06); }
+.meta { color:var(--muted); font-weight:650; margin-bottom:8px; }
+.question { font-size:1.35rem; font-weight:750; margin:8px 0 18px; line-height:1.3; }
+.option { display:block; width:100%; text-align:left; margin:10px 0; border:1px solid var(--border); border-radius:14px; padding:13px 14px; background:white; transition:.15s; }
+.option:hover { border-color:var(--accent); transform:translateY(-1px); }
+.option.correct { border-color:var(--ok); background:#ecfdf5; }
+.option.wrong { border-color:var(--bad); background:#fef2f2; }
+.option.missed { border-color:var(--ok); background:#f0fdf4; }
+.feedback { margin-top:16px; padding:14px; border-radius:14px; background:#f8fafc; border:1px solid var(--border); display:none; }
+.feedback.show { display:block; }
+.feedback.ok { border-color:#86efac; background:#f0fdf4; }
+.feedback.bad { border-color:#fecaca; background:#fff1f2; }
+.nav { display:flex; gap:10px; justify-content:space-between; margin-top:18px; }
+.progress { height:10px; background:#e5e7eb; border-radius:999px; overflow:hidden; margin:12px 0 0; }
+.bar { height:100%; width:0%; background:var(--accent); transition:.25s; }
+.small { color:var(--muted); font-size:.92rem; }
+.hidden { display:none; }
+.results { margin-top:18px; }
+.review-item { border-top:1px solid var(--border); padding:14px 0; }
+.badge { display:inline-block; border-radius:999px; padding:3px 9px; font-size:.8rem; font-weight:700; }
+.badge.ok { background:#dcfce7; color:#166534; }
+.badge.bad { background:#fee2e2; color:#991b1b; }
+@media (max-width:700px) { .stats { grid-template-columns:repeat(2,1fr); } .nav { flex-direction:column; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Blockchain Quiz Practice</h1>
+    <p class="subtitle">Practica las preguntas, revisa la respuesta correcta y mira la justificación.</p>
+  </div>
+</header>
+<main class="wrap" style="padding:18px;">
+  <div class="toolbar">
+    <label>Quiz:
+      <select id="sectionFilter"><option value="all">Todos</option></select>
+    </label>
+    <button id="restart" class="ghost">Reiniciar</button>
+    <button id="shuffle" class="ghost">Mezclar</button>
+    <button id="finish" class="primary">Terminar y ver nota</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><span class="small">Pregunta</span><b id="pos">1/1</b></div>
+    <div class="stat"><span class="small">Correctas</span><b id="right">0</b></div>
+    <div class="stat"><span class="small">Falladas</span><b id="wrong">0</b></div>
+    <div class="stat"><span class="small">Nota</span><b id="score">0%</b></div>
+  </div>
+
+  <section class="card" id="quizCard">
+    <div class="meta" id="section"></div>
+    <div class="question" id="question"></div>
+    <div id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="progress"><div class="bar" id="bar"></div></div>
+    <div class="nav">
+      <button id="prev">← Anterior</button>
+      <button id="next" class="primary">Siguiente →</button>
+    </div>
+  </section>
+
+  <section class="card results hidden" id="results"></section>
+</main>
+
+<script>
+const ALL_QUESTIONS = [
+  {
+    "section": "QUIZ 1.1",
+    "q": "What makes a transaction valid?",
+    "options": [
+      "To have available funds",
+      "A confirmation from a miner",
+      "A proof of ownership, that’s a signature",
+      "A signature, to have available funds and no other transactions using the same funds"
+    ],
+    "answer": 3,
+    "explanation": "A valid transaction must prove ownership with a signature, have enough funds, and not double-spend the same funds."
+  },
+  {
+    "section": "QUIZ 1.1",
+    "q": "A cryptographic hash function needs three basic properties:",
+    "options": [
+      "Image/output resistance; second image resistance; and collision resistance",
+      "Preimage/input resistance; second preimage resistance; and impact resistance",
+      "Preimage/input resistance; image resistance; and collision resistance",
+      "Preimage/input resistance; second preimage resistance; and collision resistance"
+    ],
+    "answer": 3,
+    "explanation": "The standard security properties are preimage resistance, second preimage resistance, and collision resistance."
+  },
+  {
+    "section": "QUIZ 1.1",
+    "q": "Transactions in a block are:",
+    "options": [
+      "A hash collectively to save computational power",
+      "Organized into a binary Merkle root",
+      "Double hashed to avoid double-spending attacks",
+      "Hashed individually to detect potential tampering"
+    ],
+    "answer": 1,
+    "explanation": "Transactions are organized in a Merkle tree, whose root is stored in the block header."
+  },
+  {
+    "section": "QUIZ 1.1",
+    "q": "In Bitcoin, a proof-of-work is:",
+    "options": [
+      "Also called mining",
+      "A solution to a cryptographic hash puzzle/problem",
+      "Evidence of spent computational resources on maintaining the blockchain",
+      "All answers are correct"
+    ],
+    "answer": 3,
+    "explanation": "Proof-of-work is mining, solves a hash puzzle, and proves computational effort."
+  },
+  {
+    "section": "QUIZ 1.1",
+    "q": "Blockchain vs. Distributed Ledger:",
+    "options": [
+      "Blockchain is just one type of distributed ledger",
+      "Distributed ledgers are a sequence of blocks, blockchain does not require such a chain",
+      "A blockchain is a type of database spread across multiple sites, regions, or participants",
+      "IOTA is the most common type of blockchain"
+    ],
+    "answer": 0,
+    "explanation": "A blockchain is a specific kind of distributed ledger that stores data in chained blocks."
+  },
+  {
+    "section": "QUIZ 1.1",
+    "q": "The block header contains:",
+    "options": [
+      "The next block hash, the Merkle root and a nonce",
+      "The previous block hash, the Merkle root and a nonce",
+      "The previous block hash, the Merkle root and the hash of the transactions",
+      "The current block hash, the Merkle root and a nonce"
+    ],
+    "answer": 1,
+    "explanation": "Bitcoin block headers include the previous block hash, Merkle root, timestamp/difficulty fields, and nonce."
+  },
+  {
+    "section": "QUIZ 1.1",
+    "q": "In Bitcoin, private and public keys are used as:",
+    "options": [
+      "Both public and private keys are used once in each transaction",
+      "Public may be your email address and private is randomly generated",
+      "Public key is your address and the private key is randomly generated",
+      "Public is randomly generated and private is not needed"
+    ],
+    "answer": 2,
+    "explanation": "The private key is randomly generated and controls the funds; the public key/address identifies where funds can be sent."
+  },
+  {
+    "section": "QUIZ 1.1",
+    "q": "What if someone guesses my private key in Bitcoin?",
+    "options": [
+      "Practically impossible due to the number of bits in the keys",
+      "Practically impossible because keys are centralized",
+      "Practically impossible because bitcoin uses random generators",
+      "Practically impossible because it takes so much time to calculate"
+    ],
+    "answer": 0,
+    "explanation": "The key space is astronomically large, making guessing practically impossible."
+  },
+  {
+    "section": "QUIZ 1.1",
+    "q": "Is Bitcoin anonymous?",
+    "options": [
+      "No, because you need to report bitcoin information to the government",
+      "No, because the wallet stores your personal information",
+      "Yes, because there is no limit in the number of accounts you can make",
+      "Yes, because it does not require personal information"
+    ],
+    "answer": 3,
+    "explanation": "Bitcoin is pseudonymous: it does not require personal information, but transactions are public and can be analyzed."
+  },
+  {
+    "section": "QUIZ 1.2",
+    "q": "Collision resistance can be defined as:",
+    "options": [
+      "It is computationally difficult to find x and y such that H(x) <> H(y)",
+      "It is computationally difficult to find x and y such that H(x) == H(y)",
+      "Given H(x), it is computationally difficult to find x",
+      "Can you find two random people with the same fingerprint?"
+    ],
+    "answer": 1,
+    "explanation": "Collision resistance means it is hard to find two different inputs with the same hash output."
+  },
+  {
+    "section": "QUIZ 1.2",
+    "q": "What is Bitcoin?",
+    "options": [
+      "A cryptocurrency created by Nakamoto",
+      "A cryptocurrency created to make transactions on the Internet",
+      "A currency by the cyberpunk movement",
+      "A data structure that stores digital transactions"
+    ],
+    "answer": 0,
+    "explanation": "Bitcoin is the cryptocurrency introduced by Satoshi Nakamoto."
+  },
+  {
+    "section": "QUIZ 1.2",
+    "q": "In the consensus mechanism:",
+    "options": [
+      "All miners can vote to accept that block",
+      "All users can vote",
+      "All accounts can vote",
+      "As soon as a new block is mined, miners move to the next block"
+    ],
+    "answer": 3,
+    "explanation": "In Nakamoto consensus, miners extend the valid chain by mining on top of the newest accepted block."
+  },
+  {
+    "section": "QUIZ 1.2",
+    "q": "Second preimage resistance can be defined as:",
+    "options": [
+      "Given H(x), it is computationally difficult to calculate x",
+      "Given x, it is computationally difficult to find y such that H(x)==H(y)",
+      "Given x, it is computationally difficult to calculate H(x)",
+      "Can you find someone with the same fingerprint as you?"
+    ],
+    "answer": 1,
+    "explanation": "Second preimage resistance means that, given an input, it is hard to find a different input with the same hash."
+  },
+  {
+    "section": "QUIZ 1.2",
+    "q": "What is the avalanche effect in hash functions?",
+    "options": [
+      "When a small change in input produces a shift in output",
+      "When a small change in input produces a pseudorandom change in output",
+      "When one input produces an exponential number of outputs",
+      "When a small change in output produces a lot of changes in input"
+    ],
+    "answer": 1,
+    "explanation": "A tiny input change should cause an unpredictable, large-looking change in the hash."
+  },
+  {
+    "section": "QUIZ 1.2",
+    "q": "A hash function must be:",
+    "options": [
+      "Computationally difficult to find x and y such that H(x) == H(y)",
+      "Difficult to calculate",
+      "Reversible",
+      "Variable in output length"
+    ],
+    "answer": 0,
+    "explanation": "Cryptographic hashes should be collision resistant while still being easy to compute."
+  },
+  {
+    "section": "QUIZ 1.2",
+    "q": "What is the consensus mechanism?",
+    "options": [
+      "The way miners vote for a block",
+      "The mechanism used to build a distributed ledger",
+      "When all peers share a copy of all blockchain registers",
+      "When peers cast proposals via proof-of-work to detect double-spending"
+    ],
+    "answer": 3,
+    "explanation": "Consensus lets distributed peers agree on the ledger state and reject conflicting/double-spent transactions."
+  },
+  {
+    "section": "QUIZ 1.2",
+    "q": "Examples of blockchain are:",
+    "options": [
+      "BitTorrent",
+      "Bitcoin",
+      "IOTA",
+      "NANO"
+    ],
+    "answer": 1,
+    "explanation": "Bitcoin is the canonical blockchain example; BitTorrent is P2P but not a blockchain."
+  },
+  {
+    "section": "QUIZ 1.2",
+    "q": "Is blockchain really decentralized?",
+    "options": [
+      "No, because all transactions are kept within one chain",
+      "Yes and no, because mining infrastructure can be centralized while data remains decentralized",
+      "Yes and no, depending on configuration",
+      "Yes, because there is no central entity"
+    ],
+    "answer": 1,
+    "explanation": "Ledger data can be decentralized while mining/validation power may become concentrated."
+  },
+  {
+    "section": "QUIZ 1.2",
+    "q": "Mining a block means:",
+    "options": [
+      "Find a nonce satisfying H(prevBlock | Merkle root) < H(target | nonce)",
+      "Solve a complex numerical iteration calculation",
+      "Find a nonce satisfying H(prevBlock | Merkle root | nonce) < target",
+      "Find a nonce satisfying H(prevBlock | Merkle root) < nonce"
+    ],
+    "answer": 2,
+    "explanation": "Mining searches for a nonce so the block header hash is below the target difficulty."
+  },
+  {
+    "section": "QUIZ 2.1",
+    "q": "In a blockchain, select the correct answer:",
+    "options": [
+      "Every client is a miner",
+      "Every miner is a client",
+      "Every client has the entire blockchain",
+      "Not every client has a wallet"
+    ],
+    "answer": 1,
+    "explanation": "Miners must act as clients/nodes to participate, but not every client mines."
+  },
+  {
+    "section": "QUIZ 2.1",
+    "q": "Trends in 5G technology are:",
+    "options": [
+      "Software defined networking (SDNs)",
+      "Network Function Virtualization",
+      "Machine Learning and Blockchain",
+      "All answers were correct"
+    ],
+    "answer": 3,
+    "explanation": "All listed technologies are associated with modern 5G trends."
+  },
+  {
+    "section": "QUIZ 2.1",
+    "q": "In blockchain, what is consensus?",
+    "options": [
+      "A state of the chain in which every node arrives at the same point",
+      "A state of the system in which every node arrives at the same result",
+      "A state of the chain in which every node arrives at the same result",
+      "A state of the system in which every node stores all transactions"
+    ],
+    "answer": 1,
+    "explanation": "Consensus means distributed nodes agree on the same result/state."
+  },
+  {
+    "section": "QUIZ 2.1",
+    "q": "In blockchain, block headers should contain:",
+    "options": [
+      "A hash of the previous block hash, Merkle root of contained transactions, and a nonce",
+      "A hash of the previous block hash, Merkle root, and an address key",
+      "A hash of the next block hash, Merkle root, and a nonce",
+      "A hash of the previous block hash, Merkle root, and hash of the next block hash"
+    ],
+    "answer": 0,
+    "explanation": "The header links to the previous block and includes the Merkle root and nonce."
+  },
+  {
+    "section": "QUIZ 2.1",
+    "q": "Bitcoin addressing uses:",
+    "options": [
+      "A decreasing rewarding system",
+      "Both public and private key pairs",
+      "Only private keys",
+      "Only public keys"
+    ],
+    "answer": 1,
+    "explanation": "Bitcoin uses asymmetric cryptography: private keys sign and public keys/addresses receive."
+  },
+  {
+    "section": "QUIZ 2.1",
+    "q": "In a consensus algorithm:",
+    "options": [
+      "Validity, agreement and termination are safety/liveness properties",
+      "Validity and agreement are safety properties and termination a liveness property",
+      "Validity and termination are safety properties and agreement a liveness property",
+      "Validity, agreement and termination are safety properties"
+    ],
+    "answer": 1,
+    "explanation": "Validity/agreement are safety-style properties; termination is liveness."
+  },
+  {
+    "section": "QUIZ 2.1",
+    "q": "In Dogecoin, select the wrong answer:",
+    "options": [
+      "The network timing is asynchronous",
+      "The proposal of blocks is randomized",
+      "The network is peer to peer",
+      "The fault tolerance is 50%"
+    ],
+    "answer": 1,
+    "explanation": "Block proposal is not simply randomized; it is proof-of-work competition."
+  },
+  {
+    "section": "QUIZ 2.1",
+    "q": "Blockchain scalability depends on:",
+    "options": [
+      "All answers are correct",
+      "Throughput, networking and storage",
+      "Cannot be tuned without losing performance",
+      "Every miner is a client"
+    ],
+    "answer": 1,
+    "explanation": "Scalability depends mainly on throughput, network propagation, and storage requirements."
+  },
+  {
+    "section": "QUIZ 2.2",
+    "q": "In Hyperledger, select the wrong answer:",
+    "options": [
+      "Network accessibility may be public or private",
+      "The network timing is fully synchronous",
+      "Transaction finality is always deterministic",
+      "The block proposal is by election"
+    ],
+    "answer": 1,
+    "explanation": "Distributed systems are rarely fully synchronous; permissioned systems can have stronger timing assumptions but not full synchrony."
+  },
+  {
+    "section": "QUIZ 2.2",
+    "q": "In Ripple, select the right answer:",
+    "options": [
+      "The network accessibility is peer to peer",
+      "The network timing is partially synchronous",
+      "The fault tolerance is 50%",
+      "The proposal of blocks is randomized"
+    ],
+    "answer": 1,
+    "explanation": "Ripple-style consensus assumes partial synchrony rather than PoW randomized mining."
+  },
+  {
+    "section": "QUIZ 2.2",
+    "q": "In Byzantine fault tolerance versus blockchain:",
+    "options": [
+      "retreat/attack decision means consensus based on history",
+      "all answers are correct",
+      "generals are assumed to be nodes",
+      "traitors can be failed or malicious nodes"
+    ],
+    "answer": 1,
+    "explanation": "The analogy maps generals to nodes and traitors to faulty/malicious participants."
+  },
+  {
+    "section": "QUIZ 3.1",
+    "q": "Regarding the origins of Ethereum, select the right answer:",
+    "options": [
+      "The first fork came a few months after its launch",
+      "Bitcoin whitepaper is the first milestone in Ethereum history",
+      "2016 is known as the year of Ethereum forks",
+      "All answers were correct"
+    ],
+    "answer": 1,
+    "explanation": "Bitcoin’s whitepaper came before Ethereum and is part of the broader history that Ethereum builds on."
+  },
+  {
+    "section": "QUIZ 3.1",
+    "q": "Regarding Ethereum origins:",
+    "options": [
+      "Bitcoin whitepaper comes before Ethereum’s one",
+      "Bitcoin whitepaper is based on Ethereum’s one",
+      "All answers were correct",
+      "Both Bitcoin and Ethereum whitepapers were written by Satoshi"
+    ],
+    "answer": 0,
+    "explanation": "Bitcoin’s whitepaper was published in 2008; Ethereum’s came later."
+  },
+  {
+    "section": "QUIZ 3.1",
+    "q": "Ethereum ERC-20 token standard:",
+    "options": [
+      "Was introduced in 2016",
+      "Introduces fungible tokens: units replaceable and equal in value",
+      "Tokens may interoperate only within the same dApp",
+      "All answers were correct"
+    ],
+    "answer": 1,
+    "explanation": "ERC-20 defines fungible tokens: interchangeable units with equal value."
+  },
+  {
+    "section": "QUIZ 3.1",
+    "q": "Initial Ethereum release used consensus based on:",
+    "options": [
+      "A race to find the Merkle root that satisfies a target",
+      "All answers were correct",
+      "Proof of stake mechanism",
+      "Proof of work mechanism"
+    ],
+    "answer": 3,
+    "explanation": "Ethereum initially used proof-of-work before moving to proof-of-stake."
+  },
+  {
+    "section": "QUIZ 3.1",
+    "q": "What is a dApp?",
+    "options": [
+      "A decentralized, deterministic, turing-complete and isolated application",
+      "An application based on the Ethereum blockchain network",
+      "A decentralized, randomized, turing-complete and isolated application",
+      "A distributed application merging Bitcoin and Ethereum"
+    ],
+    "answer": 0,
+    "explanation": "dApps are decentralized applications with deterministic smart contract execution."
+  },
+  {
+    "section": "QUIZ 3.1",
+    "q": "dApps show limitations because:",
+    "options": [
+      "User experience is not good due to lack of knowledge",
+      "Performance is lower than average Ethereum blockchain",
+      "Maintenance is often expensive",
+      "All answers were correct"
+    ],
+    "answer": 3,
+    "explanation": "UX, performance, and maintenance costs are common dApp challenges."
+  },
+  {
+    "section": "QUIZ 3.1",
+    "q": "Ethereum transactions have the following content:",
+    "options": [
+      "Sender, recipient, amount, data field and receiver signature",
+      "Sender, nonce, amount, data field and sender signature",
+      "Sender, recipient, amount hash, data field and sender signature",
+      "Sender, recipient, amount, data field and sender signature"
+    ],
+    "answer": 3,
+    "explanation": "Ethereum transactions are signed by the sender and include sender/recipient/value/data-related fields."
+  },
+  {
+    "section": "QUIZ 3.1",
+    "q": "Layer 2 state channels functions:",
+    "options": [
+      "All answers were correct",
+      "Allow participants to transact with only opening/closing transactions on main chain",
+      "Use fraud proofs to dispute transactions",
+      "Allow open participation to all users"
+    ],
+    "answer": 1,
+    "explanation": "State channels move repeated interactions off-chain and settle on-chain with few transactions."
+  },
+  {
+    "section": "QUIZ 3.1",
+    "q": "ERC-721 token standard:",
+    "options": [
+      "Introduces fungible tokens",
+      "All answers were correct",
+      "Introduces fungible tokens with same value",
+      "Introduces non-fungible tokens, each unique"
+    ],
+    "answer": 3,
+    "explanation": "ERC-721 is the standard for NFTs: unique, non-fungible tokens."
+  },
+  {
+    "section": "QUIZ 3.2",
+    "q": "Ethereum includes a Merkle root in its header that:",
+    "options": [
+      "Allows verification of Merkle-tree data",
+      "Is a hash of hashes of transactions in the block",
+      "Offers a single hash value to validate block contents",
+      "All answers were correct"
+    ],
+    "answer": 3,
+    "explanation": "A Merkle root summarizes block data and enables efficient verification."
+  },
+  {
+    "section": "QUIZ 3.2",
+    "q": "Who is that guy?",
+    "options": [
+      "Vitalik Buterin, a Bitcoin co-founder",
+      "Peter Thiel, an Ethereum co-founder",
+      "Peter Thiel, a Bitcoin co-founder",
+      "Vitalik Buterin, an Ethereum co-founder"
+    ],
+    "answer": 3,
+    "explanation": "Vitalik Buterin is one of Ethereum’s co-founders."
+  },
+  {
+    "section": "QUIZ 3.2",
+    "q": "The Gas in Ethereum, select the right answer:",
+    "options": [
+      "Is fixed to 5 in all contract logics",
+      "Is paid by the receiver",
+      "Has a starting value as the maximum computation steps a transaction is allowed to take",
+      "Prevents from distributing corrupted transactions"
+    ],
+    "answer": 2,
+    "explanation": "Gas limits cap how much computation a transaction may consume."
+  },
+  {
+    "section": "QUIZ 3.2",
+    "q": "The Gas in Ethereum, select the wrong answer:",
+    "options": [
+      "Prevents distributed denial of service threats",
+      "Is a fee the receiver pays per computational step",
+      "Is required to execute contract logic",
+      "It is paid by the sender"
+    ],
+    "answer": 1,
+    "explanation": "Gas is paid by the sender, not the receiver."
+  },
+  {
+    "section": "QUIZ 3.2",
+    "q": "What are Layer 2 rollups?",
+    "options": [
+      "All answers were correct",
+      "Smart contracts stored at layer 3",
+      "Data resulting from transactions stored at layer 1",
+      "Execution of transactions at layer 1"
+    ],
+    "answer": 2,
+    "explanation": "Rollups execute off-chain but publish/commit data or proofs to Layer 1."
+  },
+  {
+    "section": "QUIZ 3.2",
+    "q": "What is not included in Ethereum Layer 2?",
+    "options": [
+      "A Merkle root",
+      "State channels",
+      "Side chains",
+      "Rollups"
+    ],
+    "answer": 0,
+    "explanation": "Merkle roots are data structures, not a Layer 2 category."
+  },
+  {
+    "section": "ADDED QUIZ 2",
+    "q": "A brain wallet is:",
+    "options": [
+      "A hot storage",
+      "A very secure way to store keys",
+      "A convenient way to memorize a public key",
+      "A convenient way to memorize a private key"
+    ],
+    "answer": 3,
+    "explanation": "A brain wallet derives a private key from something memorized, though it can be insecure if the phrase is weak."
+  },
+  {
+    "section": "ADDED QUIZ 2",
+    "q": "Blockchain merges a set of technologies such as:",
+    "options": [
+      "Protocols, cryptography, software engineering, computer architecture and networking",
+      "Internet, cryptography, software, computer architecture and networking",
+      "Internet, timestamping, asymmetric cryptography, software, computer architecture and networking",
+      "Protocols, hash, software, computer architecture and networking"
+    ],
+    "answer": 0,
+    "explanation": "Blockchain combines networking protocols, cryptography, software engineering, and computer systems."
+  },
+  {
+    "section": "ADDED QUIZ 2",
+    "q": "An IPO is:",
+    "options": [
+      "Similar to an ICO but in the private sector",
+      "Funding using cryptocurrencies, often crowdfunding",
+      "Offering shares of a private corporation to the public in a new stock issuance",
+      "All answers are correct"
+    ],
+    "answer": 2,
+    "explanation": "An IPO is a traditional public stock issuance."
+  },
+  {
+    "section": "ADDED QUIZ 2",
+    "q": "What don’t wallets do?",
+    "options": [
+      "Store, send and receive and list transactions",
+      "Store public keys",
+      "Store, send and receive bitcoins",
+      "Store private keys"
+    ],
+    "answer": 2,
+    "explanation": "Wallets store/manage keys and create transactions; coins remain on the blockchain."
+  },
+  {
+    "section": "ADDED QUIZ 2",
+    "q": "In private key generation:",
+    "options": [
+      "It is established by the blockchain",
+      "The user can decide which public key to associate with",
+      "Wallets can help in the secure creation of them",
+      "You can only use SHA256"
+    ],
+    "answer": 2,
+    "explanation": "Wallet software helps generate private keys securely."
+  },
+  {
+    "section": "ADDED QUIZ 3",
+    "q": "What is a blockchain?",
+    "options": [
+      "A cryptocurrency created by Satoshi Nakamoto in 2008",
+      "A block of chains that store transactions from individuals",
+      "An anonymous decentralized database for multiple uses",
+      "A method for storing data among multiple parties that ensures data integrity"
+    ],
+    "answer": 3,
+    "explanation": "Blockchain is a distributed data structure/protocol for shared integrity, not just a cryptocurrency."
+  },
+  {
+    "section": "ADDED QUIZ 5",
+    "q": "Throughput in a blockchain is a function of:",
+    "options": [
+      "Hash per second and transactions per hash",
+      "Block size and transactions per block",
+      "Miners ability to make hash calculations",
+      "All answers were correct"
+    ],
+    "answer": 1,
+    "explanation": "Throughput depends heavily on block capacity and how many transactions fit per block."
+  },
+  {
+    "section": "ADDED QUIZ 5",
+    "q": "International trade blockchain applications can provide:",
+    "options": [
+      "Breakdown data silos",
+      "Build an ecosystem with trustworthy operations",
+      "Provide one single source of truth",
+      "All answers were correct"
+    ],
+    "answer": 3,
+    "explanation": "Blockchain can help coordinate shared trusted data across trade participants."
+  },
+  {
+    "section": "ADDED QUIZ 5",
+    "q": "What are Layer 2 side chains?",
+    "options": [
+      "Multiple chains that need to run sequentially",
+      "Need to run same consensus mechanism as Ethereum",
+      "A fully independent chain with 2-way bridge to Ethereum",
+      "All answers were correct"
+    ],
+    "answer": 2,
+    "explanation": "A sidechain is an independent chain connected to the main chain, often via a bridge."
+  },
+  {
+    "section": "ADDED QUIZ 5",
+    "q": "How fast is Bitcoin compared to VISA?",
+    "options": [
+      "2,000 times slower",
+      "285 times slower",
+      "2,000 times faster",
+      "285 times faster"
+    ],
+    "answer": 0,
+    "explanation": "Using common approximate figures, Bitcoin’s throughput is thousands of times lower than VISA’s."
+  },
+  {
+    "section": "ADDED QUIZ 5",
+    "q": "Why Ethereum uses Oracles?",
+    "options": [
+      "To connect dApps with data from outside sources",
+      "All answers were correct",
+      "To make feasible real world applications",
+      "To use APIs by smart contracts"
+    ],
+    "answer": 1,
+    "explanation": "Oracles bring external data/APIs to smart contracts, enabling real-world use cases."
+  },
+  {
+    "section": "BASIS QUIZ 1",
+    "q": "When did Bitcoin start?",
+    "options": [
+      "In 2008, during the worldwide economic crisis",
+      "In 2009, when the first block was mined",
+      "In 2011, when valuation first crossed $1",
+      "In 2007, when Nakamoto published the article"
+    ],
+    "answer": 1,
+    "explanation": "The whitepaper appeared in 2008, but the network started with the genesis block in 2009."
+  },
+  {
+    "section": "BASIS QUIZ 1",
+    "q": "But what is Blockchain?",
+    "options": [
+      "A distributed ledger technology where data is stored chronologically",
+      "All answers were correct",
+      "A chain of blocks data structure with timestamps",
+      "A database technology"
+    ],
+    "answer": 1,
+    "explanation": "Blockchain can be described as a database technology, chain of timestamped blocks, and distributed ledger."
+  },
+  {
+    "section": "BASIS QUIZ 1",
+    "q": "The Consensus protocol:",
+    "options": [
+      "Is an optional feature on the Blockchain",
+      "Enhances security and guarantees validity of data",
+      "Allows public voting for every transaction",
+      "Is led by a central bank"
+    ],
+    "answer": 1,
+    "explanation": "Consensus is core to blockchain security and agreement on valid data."
+  },
+  {
+    "section": "BASIS QUIZ 1",
+    "q": "In permissioned blockchains:",
+    "options": [
+      "The network of computers is public",
+      "Is managed by a central authority or consortium",
+      "Everyone can join the network",
+      "Is the case of Bitcoin"
+    ],
+    "answer": 1,
+    "explanation": "Permissioned blockchains restrict who can participate, usually under an authority/consortium."
+  },
+  {
+    "section": "BASIS QUIZ 1",
+    "q": "In permissionless blockchains:",
+    "options": [
+      "The network of computers is public",
+      "All answers were correct",
+      "Do not depend on a single centralized organization",
+      "Everyone can join the network/chain"
+    ],
+    "answer": 1,
+    "explanation": "Permissionless systems are public, open to join, and not controlled by a single central organization."
+  },
+  {
+    "section": "BASIS QUIZ 1",
+    "q": "Blockchain improves digital security by applying cryptographic techniques and consensus protocols. True or false?",
+    "options": [
+      "False",
+      "True"
+    ],
+    "answer": 1,
+    "explanation": "Cryptography and consensus are key to reliable distributed security."
+  },
+  {
+    "section": "BASIS QUIZ 1",
+    "q": "Blockchain keeps records about what is sent, when, and by who. True or false?",
+    "options": [
+      "False",
+      "True"
+    ],
+    "answer": 1,
+    "explanation": "A blockchain stores transaction records, although identities may be pseudonymous."
+  },
+  {
+    "section": "BASIS QUIZ 2",
+    "q": "Consensus is the mechanism of reaching one single truth. True or false?",
+    "options": [
+      "False",
+      "True"
+    ],
+    "answer": 1,
+    "explanation": "Consensus lets the network agree on one canonical state/history."
+  },
+  {
+    "section": "BASIS QUIZ 2",
+    "q": "A consensus protocol automatizes decision-making using computational power and mathematical algorithms. True or false?",
+    "options": [
+      "False",
+      "True"
+    ],
+    "answer": 1,
+    "explanation": "Consensus protocols automate agreement among nodes."
+  },
+  {
+    "section": "BASIS QUIZ 2",
+    "q": "Consensus protocol enhances security by recognizing the:",
+    "options": [
+      "Smallest version of the chain",
+      "Longest version of the chain",
+      "Latest back-up as a copy of the chain"
+    ],
+    "answer": 1,
+    "explanation": "In PoW blockchains, the chain with the most accumulated work is authoritative."
+  },
+  {
+    "section": "BASIS QUIZ 2",
+    "q": "A smart contract is a computer program set by the parties involved. True or false?",
+    "options": [
+      "False",
+      "True"
+    ],
+    "answer": 1,
+    "explanation": "Smart contracts encode agreed rules as executable code."
+  },
+  {
+    "section": "BASIS QUIZ 2",
+    "q": "The terms of a smart contract are written into:",
+    "options": [
+      "Stakeholders’ folders",
+      "Lines of code",
+      "A central authority"
+    ],
+    "answer": 1,
+    "explanation": "Smart contract conditions are encoded in program code."
+  },
+  {
+    "section": "BASIS QUIZ 2",
+    "q": "A token is essentially a digital asset that can be securely stored on the blockchain. True or false?",
+    "options": [
+      "False",
+      "True"
+    ],
+    "answer": 1,
+    "explanation": "Tokens represent digital assets managed on a blockchain."
+  },
+  {
+    "section": "BASIS QUIZ 2",
+    "q": "Which are types of fungible tokens?",
+    "options": [
+      "Thousands of types of tokens",
+      "Payment tokens, utility tokens and security tokens",
+      "Only ERC-20 token"
+    ],
+    "answer": 1,
+    "explanation": "Fungible tokens are often classified as payment, utility, and security tokens."
+  },
+  {
+    "section": "BASIS QUIZ 2",
+    "q": "What is an ICO?",
+    "options": [
+      "Investment Coin Offering",
+      "Initial Coin Offering",
+      "Initial Coin Office"
+    ],
+    "answer": 1,
+    "explanation": "ICO stands for Initial Coin Offering."
+  }
+];
+
+let questions = [...ALL_QUESTIONS];
+let idx = 0;
+let answers = new Array(questions.length).fill(null);
+let checked = new Array(questions.length).fill(false);
+
+const el = id => document.getElementById(id);
+const sectionFilter = el('sectionFilter');
+
+[...new Set(ALL_QUESTIONS.map(q => q.section))].forEach(s => {
+  const op = document.createElement('option');
+  op.value = s; op.textContent = s;
+  sectionFilter.appendChild(op);
+});
+
+function applyFilter() {
+  const val = sectionFilter.value;
+  questions = val === 'all' ? [...ALL_QUESTIONS] : ALL_QUESTIONS.filter(q => q.section === val);
+  idx = 0;
+  answers = new Array(questions.length).fill(null);
+  checked = new Array(questions.length).fill(false);
+  el('results').classList.add('hidden');
+  render();
+}
+
+function render() {
+  if (!questions.length) return;
+  const q = questions[idx];
+  el('section').textContent = q.section;
+  el('question').textContent = q.q;
+  el('pos').textContent = `${idx + 1}/${questions.length}`;
+  el('bar').style.width = `${((idx + 1) / questions.length) * 100}%`;
+  const options = el('options');
+  options.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.className = 'option';
+    b.textContent = opt;
+    b.onclick = () => choose(i);
+    if (checked[idx]) {
+      if (i === q.answer) b.classList.add('correct');
+      if (answers[idx] === i && i !== q.answer) b.classList.add('wrong');
+      if (i === q.answer && answers[idx] !== q.answer) b.classList.add('missed');
+    }
+    options.appendChild(b);
+  });
+  const fb = el('feedback');
+  if (checked[idx]) {
+    const ok = answers[idx] === q.answer;
+    fb.className = 'feedback show ' + (ok ? 'ok' : 'bad');
+    fb.innerHTML = `<b>${ok ? '✅ Correcto' : '❌ Incorrecto'}</b><br>
+      <b>Respuesta correcta:</b> ${q.options[q.answer]}<br>
+      <b>Justificación:</b> ${q.explanation}`;
+  } else {
+    fb.className = 'feedback';
+    fb.innerHTML = '';
+  }
+  updateStats();
+}
+
+function choose(i) {
+  if (checked[idx]) return;
+  answers[idx] = i;
+  checked[idx] = true;
+  render();
+}
+
+function updateStats() {
+  const done = checked.filter(Boolean).length;
+  const right = questions.reduce((acc,q,i)=> acc + (checked[i] && answers[i] === q.answer ? 1 : 0), 0);
+  const wrong = questions.reduce((acc,q,i)=> acc + (checked[i] && answers[i] !== q.answer ? 1 : 0), 0);
+  el('right').textContent = right;
+  el('wrong').textContent = wrong;
+  el('score').textContent = done ? Math.round((right / done) * 100) + '%' : '0%';
+}
+
+function finish() {
+  const totalAnswered = checked.filter(Boolean).length;
+  const right = questions.reduce((acc,q,i)=> acc + (checked[i] && answers[i] === q.answer ? 1 : 0), 0);
+  const wrong = questions.reduce((acc,q,i)=> acc + (checked[i] && answers[i] !== q.answer ? 1 : 0), 0);
+  const unanswered = questions.length - totalAnswered;
+  const res = el('results');
+  res.classList.remove('hidden');
+  let html = `<h2>Resultado</h2>
+    <p><b>Correctas:</b> ${right} · <b>Falladas:</b> ${wrong} · <b>Sin responder:</b> ${unanswered} · <b>Nota:</b> ${questions.length ? Math.round((right/questions.length)*100) : 0}%</p>`;
+  html += '<h3>Revisión</h3>';
+  questions.forEach((q,i) => {
+    if (!checked[i] || answers[i] !== q.answer) {
+      html += `<div class="review-item">
+        <span class="badge ${checked[i] ? 'bad' : 'bad'}">${checked[i] ? 'Fallada' : 'Sin responder'}</span>
+        <b>${q.section}</b><br>${q.q}<br>
+        <b>Correcta:</b> ${q.options[q.answer]}<br>
+        <span class="small">${q.explanation}</span>
+      </div>`;
+    }
+  });
+  if (right === questions.length) html += '<p>🎉 Perfecto, no has fallado ninguna.</p>';
+  res.innerHTML = html;
+  res.scrollIntoView({behavior:'smooth'});
+}
+
+el('prev').onclick = () => { if (idx > 0) { idx--; render(); } };
+el('next').onclick = () => { if (idx < questions.length - 1) { idx++; render(); } else finish(); };
+el('finish').onclick = finish;
+el('restart').onclick = applyFilter;
+el('shuffle').onclick = () => {
+  for (let i = questions.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [questions[i], questions[j]] = [questions[j], questions[i]];
+  }
+  idx = 0; answers = new Array(questions.length).fill(null); checked = new Array(questions.length).fill(false);
+  el('results').classList.add('hidden');
+  render();
+};
+sectionFilter.onchange = applyFilter;
+render();
+</script>
+</body>
+</html>
