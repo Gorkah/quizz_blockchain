@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Practice Quiz - Blockchain Theory & Seminars</title>
+  <style>
+    :root { --bg:#0f172a; --card:#111827; --muted:#94a3b8; --text:#e5e7eb; --accent:#38bdf8; --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: linear-gradient(135deg,#020617,#111827); color:var(--text); }
+    header { padding: 28px 18px; text-align:center; border-bottom:1px solid #1f2937; background:rgba(15,23,42,.9); position:sticky; top:0; z-index:5; backdrop-filter: blur(8px); }
+    h1 { margin:0 0 8px; font-size: clamp(1.6rem, 4vw, 2.5rem); }
+    header p { margin:0; color:var(--muted); }
+    main { max-width: 980px; margin: 0 auto; padding: 22px 16px 70px; }
+    .panel { background: rgba(17,24,39,.92); border:1px solid #263244; border-radius:18px; padding:18px; box-shadow: 0 20px 45px rgba(0,0,0,.25); margin-bottom:18px; }
+    .controls { display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap:12px; align-items:end; }
+    label { display:block; font-size:.9rem; color:var(--muted); margin-bottom:6px; }
+    select, button { width:100%; padding:11px 12px; border-radius:12px; border:1px solid #334155; background:#0b1220; color:var(--text); font-size:1rem; }
+    button { cursor:pointer; border:none; font-weight:700; background:linear-gradient(135deg,#0284c7,#22c55e); color:white; transition:.15s transform ease, .15s opacity ease; }
+    button:hover { transform: translateY(-1px); opacity:.95; }
+    button.secondary { background:#1f2937; border:1px solid #334155; }
+    button.danger { background:linear-gradient(135deg,#dc2626,#f97316); }
+    .stats { display:grid; grid-template-columns: repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-top:12px; }
+    .stat { background:#0b1220; border:1px solid #263244; padding:12px; border-radius:14px; text-align:center; }
+    .stat strong { display:block; font-size:1.45rem; color:var(--accent); }
+    .question-meta { display:flex; gap:10px; flex-wrap:wrap; color:var(--muted); margin-bottom:10px; font-size:.95rem; }
+    .tag { padding:5px 9px; border-radius:999px; background:#0b1220; border:1px solid #334155; }
+    .question { font-size:1.25rem; line-height:1.45; margin:12px 0 16px; }
+    .options { display:grid; gap:10px; }
+    .option { text-align:left; background:#0b1220; border:1px solid #334155; padding:13px 14px; border-radius:14px; cursor:pointer; color:var(--text); font-weight:500; }
+    .option:hover { border-color:#38bdf8; }
+    .option.correct { background:rgba(34,197,94,.18); border-color:var(--ok); }
+    .option.wrong { background:rgba(239,68,68,.18); border-color:var(--bad); }
+    .option.disabled { cursor:default; opacity:.95; }
+    .feedback { margin-top:16px; padding:14px; border-radius:14px; background:#0b1220; border:1px solid #334155; display:none; }
+    .feedback.ok { border-color:var(--ok); }
+    .feedback.bad { border-color:var(--bad); }
+    .feedback h3 { margin:0 0 8px; }
+    .feedback p { margin:6px 0; color:#d1d5db; }
+    .nav { display:flex; gap:10px; margin-top:16px; }
+    .nav button { flex:1; }
+    .results { display:none; }
+    .review-item { border-top:1px solid #263244; padding:14px 0; }
+    .review-item:first-child { border-top:none; }
+    .small { color:var(--muted); font-size:.92rem; }
+    .progressbar { height:10px; background:#0b1220; border-radius:999px; overflow:hidden; border:1px solid #334155; margin-top:10px; }
+    .progressbar > div { height:100%; background:linear-gradient(90deg,#38bdf8,#22c55e); width:0%; transition:width .2s; }
+    .hidden { display:none !important; }
+    footer { text-align:center; color:var(--muted); padding:24px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Blockchain Practice Quiz</h1>
+    <p>Preguntas nuevas basadas en teoría y seminarios, con corrección y justificación.</p>
+  </header>
+
+  <main>
+    <section class="panel" id="setup">
+      <div class="controls">
+        <div>
+          <label for="topic">Tema</label>
+          <select id="topic">
+            <option value="all">Todos los temas</option>
+            <option value="fundamentals">Fundamentals & Blockchain detail</option>
+            <option value="crypto">Cryptographic tooling & anonymous blockchains</option>
+            <option value="smart">Smart contracts & wallets</option>
+            <option value="defi">DeFi, MEV, attacks & EIP-1559</option>
+            <option value="scaling">Trilemma, rollups & modular blockchains</option>
+          </select>
+        </div>
+        <div>
+          <label for="count">Número de preguntas</label>
+          <select id="count">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="30">30</option>
+            <option value="50">50</option>
+            <option value="all">Todas</option>
+          </select>
+        </div>
+        <div>
+          <label for="mode">Modo</label>
+          <select id="mode">
+            <option value="instant" selected>Corrección inmediata</option>
+            <option value="exam">Modo examen</option>
+          </select>
+        </div>
+        <div>
+          <label>&nbsp;</label>
+          <button onclick="startQuiz()">Empezar</button>
+        </div>
+      </div>
+      <p class="small" style="margin-top:14px">No usa las preguntas del PDF de quizzes: son preguntas nuevas generadas desde los documentos de teoría y seminarios.</p>
+    </section>
+
+    <section class="panel hidden" id="quiz">
+      <div class="question-meta">
+        <span class="tag" id="qNumber"></span>
+        <span class="tag" id="qTopic"></span>
+      </div>
+      <div class="progressbar"><div id="progress"></div></div>
+      <div class="question" id="questionText"></div>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="nav">
+        <button class="secondary" onclick="prevQuestion()">Anterior</button>
+        <button id="nextBtn" onclick="nextQuestion()">Siguiente</button>
+        <button class="danger hidden" id="finishBtn" onclick="finishQuiz()">Terminar</button>
+      </div>
+    </section>
+
+    <section class="panel results" id="results">
+      <h2>Resultados</h2>
+      <div class="stats">
+        <div class="stat"><strong id="scorePct">0%</strong><span>Acierto</span></div>
+        <div class="stat"><strong id="rightCount">0</strong><span>Correctas</span></div>
+        <div class="stat"><strong id="wrongCount">0</strong><span>Falladas</span></div>
+        <div class="stat"><strong id="totalCount">0</strong><span>Total</span></div>
+      </div>
+      <div class="nav">
+        <button onclick="restartSame()">Repetir</button>
+        <button class="secondary" onclick="showSetup()">Nuevo quiz</button>
+      </div>
+      <h2>Revisión</h2>
+      <div id="review"></div>
+    </section>
+  </main>
+
+  <footer>Tip: cambia de tema para practicar bloques concretos antes del examen.</footer>
+
+<script>
+const QUESTIONS = [
+  {topic:'fundamentals', q:'Why does blockchain replace the need for a central bank-like guardian in basic payments?', options:['Because every transaction is hidden from everyone','Because the ledger state and update rules are replicated and agreed by consensus','Because users can create unlimited money locally','Because miners manually approve identities'], answer:1, explanation:'A blockchain distributes ledger copies and uses consensus rules to agree on valid state transitions, instead of relying on one central entity.'},
+  {topic:'fundamentals', q:'In a traditional banking model, what is the bank mainly doing when Marina sends money to Jaume?', options:['Mining a block','Checking authentication, checking balance, and updating the ledger','Creating a Merkle proof','Burning the base fee'], answer:1, explanation:'The bank verifies who requests the transaction, ensures sufficient balance, and updates account balances.'},
+  {topic:'fundamentals', q:'What is the double-spending problem?', options:['Paying too much gas for one transaction','Two conflicting transactions attempt to spend the same funds','Creating two public keys from one private key','Using two block explorers at once'], answer:1, explanation:'Double spending happens when the same funds are used in conflicting transactions, so nodes must agree on one valid order.'},
+  {topic:'fundamentals', q:'Why must all blockchain nodes execute transactions in the same order?', options:['To make addresses shorter','To guarantee they reach the same final state','To reduce the number of private keys','To avoid using Merkle roots'], answer:1, explanation:'If nodes process valid transactions in different orders, balances and state may diverge.'},
+  {topic:'fundamentals', q:'What does a consensus algorithm decide in a blockchain?', options:['The legal identity of users','The price of Bitcoin in fiat','The accepted order/history of state transitions','The user interface of wallets'], answer:2, explanation:'Consensus lets distributed nodes agree on which block/order of transactions becomes the canonical ledger history.'},
+  {topic:'fundamentals', q:'What is the purpose of Proof of Work in Bitcoin?', options:['To encrypt wallet balances','To make block production costly but verification easy','To hide transaction amounts','To create smart contracts'], answer:1, explanation:'PoW ties block production probability to computational work, making Sybil attacks expensive while keeping validation cheap.'},
+  {topic:'fundamentals', q:'Which statement best describes a public blockchain?', options:['Only approved institutions can run nodes','Anyone can participate in the network','It has no consensus rules','It stores no transaction history'], answer:1, explanation:'Public blockchains such as Bitcoin are permissionless: participation is open to anyone.'},
+  {topic:'fundamentals', q:'What is the longest-chain or heaviest-chain rule in Bitcoin?', options:['The chain with most accumulated Proof of Work is authoritative','The chain with most wallets is authoritative','The chain with the most expensive transactions is always valid','The oldest node chooses the correct chain'], answer:0, explanation:'Bitcoin nodes follow the valid chain with the greatest accumulated PoW, not simply the longest by block count in every sense.'},
+  {topic:'fundamentals', q:'What is a mempool?', options:['A permanent archive of all spent coins','Temporary storage for valid unconfirmed transactions','A cold wallet backup system','A zero-knowledge circuit'], answer:1, explanation:'Nodes keep unconfirmed transactions in their mempool before they are included in a block or removed.'},
+  {topic:'fundamentals', q:'What is a blockchain explorer?', options:['A miner that finds nonces','A web interface to inspect blocks, transactions and addresses','A wallet that stores private keys offline','A consensus algorithm'], answer:1, explanation:'Explorers query blockchain nodes and present ledger data in a browser-friendly way.'},
+  {topic:'fundamentals', q:'What is the main difference between state replication and state machine replication?', options:['State replication has no servers','State machine replication agrees on ordered inputs, not just copying state from a primary','State machine replication only works offline','State replication uses zero-knowledge proofs'], answer:1, explanation:'In state machine replication, replicas process the same ordered transactions to independently reach the same state.'},
+  {topic:'fundamentals', q:'What does Kademlia help with in blockchain networks?', options:['Creating token prices','Peer-to-peer discovery and message propagation','Generating gas refunds','Compiling Solidity'], answer:1, explanation:'Kademlia is a structured P2P overlay often used for discovering peers and propagating information.'},
+  {topic:'fundamentals', q:'In Byzantine Fault Tolerance, what is a Byzantine node?', options:['A node with a large wallet','A node that may fail or behave maliciously','A node that stores only headers','A node that pays high fees'], answer:1, explanation:'Byzantine faults include arbitrary failures, lies, or malicious behavior in distributed systems.'},
+  {topic:'fundamentals', q:'What problem does Sybil resistance solve?', options:['Preventing a single actor from cheaply creating many identities to gain influence','Making signatures shorter','Preventing all software bugs','Making fiat exchange rates stable'], answer:0, explanation:'Without Sybil resistance, “one identity = one vote” is easy to exploit by generating many key pairs.'},
+  {topic:'fundamentals', q:'In Proof of Stake, what scarce resource gives influence?', options:['Hash power','Locked native tokens used as stake','Number of emails','Number of IP addresses only'], answer:1, explanation:'PoS makes influence depend on economic collateral rather than raw computation.'},
+
+  {topic:'smart', q:'What is an externally owned account (EOA) in Ethereum?', options:['An account controlled by a private key','A contract with immutable code only','An account controlled by a validator committee','A Merkle tree root'], answer:0, explanation:'EOAs are user accounts controlled by private keys and can initiate transactions.'},
+  {topic:'smart', q:'What is a smart contract account?', options:['An account containing code and storage that changes state through transactions','A bank account managed by a miner','A private key stored in MetaMask','A Bitcoin UTXO'], answer:0, explanation:'Smart contracts are blockchain accounts with code, storage and balance; their logic executes when called by transactions.'},
+  {topic:'smart', q:'Why are smart contracts described as deterministic?', options:['They randomly choose outputs','All nodes must get the same output from the same inputs/state','Only miners can see the result','They never modify state'], answer:1, explanation:'Every node executes the same contract logic, so execution must be deterministic to preserve consensus.'},
+  {topic:'smart', q:'Why does Ethereum charge gas?', options:['To measure and price computational/storage/network resources used by execution','To hide private variables','To make all wallets HD wallets','To select public keys'], answer:0, explanation:'Gas prevents abuse and compensates validators/nodes for limited computational resources.'},
+  {topic:'smart', q:'Which operation generally costs more gas?', options:['Reading a public value locally','Changing contract storage on-chain','Viewing a block explorer page','Generating a mnemonic offline'], answer:1, explanation:'State-changing operations require a transaction and execution by the network, so they cost gas.'},
+  {topic:'smart', q:'If you modify smart contract source code after deployment, what must you usually do?', options:['Edit the old code directly on-chain','Redeploy a new contract, usually with a new address','Ask MetaMask to patch it','Change the Merkle root manually'], answer:1, explanation:'Deployed contract code is immutable; changes require deploying a new instance.'},
+  {topic:'smart', q:'What is Remix used for?', options:['Writing, compiling, deploying and testing smart contracts','Mining Bitcoin blocks','Creating fiat order books','Performing KYC checks'], answer:0, explanation:'Remix is a browser IDE for Solidity/EVM development.'},
+  {topic:'smart', q:'What role does MetaMask play in the Remix workflow?', options:['It signs transactions and manages keys','It stores the entire Ethereum blockchain','It decides consensus finality','It burns base fees'], answer:0, explanation:'Remix builds transaction data, while MetaMask signs with the user key and sends it to a node.'},
+  {topic:'smart', q:'Why should private keys or passwords never be stored in a smart contract?', options:['Because contract data is public and cannot truly hide secrets','Because Solidity cannot store strings','Because miners delete passwords automatically','Because EVM has no variables'], answer:0, explanation:'Even private variables are visible in blockchain storage; smart contracts are transparent.'},
+  {topic:'smart', q:'What is a smart contract oracle used for?', options:['Providing external off-chain data to smart contracts','Replacing all validators','Making transactions anonymous automatically','Converting ETH to physical cash'], answer:0, explanation:'Oracles connect deterministic blockchains with external data like prices, events or randomness.'},
+  {topic:'smart', q:'What is an escrow smart contract?', options:['A contract that holds assets until predefined conditions are satisfied','A miner reward transaction','A wallet backup phrase','A gas limit calculator'], answer:0, explanation:'Escrow contracts can reduce trust between buyer and seller by holding funds until delivery or confirmation.'},
+  {topic:'smart', q:'What is a DApp?', options:['An application running on or using blockchain smart contracts rather than one centralized server','A hardware wallet brand','A Bitcoin mining pool','A private database without consensus'], answer:0, explanation:'DApps use blockchain logic/state and often smart contracts for backend rules.'},
+  {topic:'smart', q:'What is an HD wallet?', options:['A wallet deriving many key pairs from one seed phrase','A wallet that stores only public keys','A smart contract wallet that cannot sign','A wallet that deletes transaction history'], answer:0, explanation:'Hierarchical deterministic wallets derive multiple addresses from a single master seed/mnemonic.'},
+  {topic:'smart', q:'What is the main security advice for a mnemonic phrase?', options:['Share it with DApps when requested','Keep it secret and backed up securely','Post it on-chain for recovery','Use it as your public address'], answer:1, explanation:'The mnemonic controls derived private keys; anyone with it can access the funds.'},
+  {topic:'smart', q:'What is a centralized exchange risk highlighted by Mt. Gox and FTX?', options:['Users must trust the exchange custody and internal accounting','Transactions become impossible to sign','Blockchains stop using cryptography','Wallets cannot display balances'], answer:0, explanation:'Centralized exchanges can fail, mismanage funds, or lack liquidity because users rely on their custody.'},
+
+  {topic:'crypto', q:'What is preimage resistance?', options:['Given y=H(x), it is hard to find x','Given x, it is hard to compute H(x)','All inputs have the same output','Hashes must be reversible'], answer:0, explanation:'Preimage resistance means a hash output should not reveal a feasible way to recover the original input.'},
+  {topic:'crypto', q:'What is collision resistance?', options:['It is hard to find two different inputs with the same hash','It is hard to compute a hash quickly','It is easy to reverse a hash','Every hash output must be unique forever'], answer:0, explanation:'Collision resistance makes it computationally infeasible to find x ≠ x′ such that H(x)=H(x′).'},
+  {topic:'crypto', q:'What is a Merkle root?', options:['The top hash committing to all leaves in a Merkle tree','A private key generated by a wallet','A fee paid to validators','The first transaction in a block'], answer:0, explanation:'A Merkle root is a compact commitment to all data leaves, enabling efficient inclusion proofs.'},
+  {topic:'crypto', q:'What does a Merkle inclusion proof show?', options:['A data item is part of a committed set without revealing the whole set','A private key is valid forever','A transaction has paid maximum gas','A chain is permissioned'], answer:0, explanation:'Using sibling hashes, a verifier recomputes the root to check membership.'},
+  {topic:'crypto', q:'What are the two key properties of a commitment scheme?', options:['Hiding and binding','Mining and staking','Burning and minting','Latency and throughput'], answer:0, explanation:'Hiding keeps the value secret until opening; binding prevents changing it later.'},
+  {topic:'crypto', q:'What does zero-knowledge add to a normal proof?', options:['The verifier learns nothing beyond the truth of the statement','The proof becomes legally binding','The verifier receives the secret key','The proof can only be checked by miners'], answer:0, explanation:'Zero-knowledge proofs convince the verifier without revealing the witness/secret information.'},
+  {topic:'crypto', q:'What are the three classic properties of zero-knowledge proofs?', options:['Completeness, soundness, zero-knowledge','Scalability, decentralization, gas','Bid, ask, spread','Nonce, block, timestamp'], answer:0, explanation:'Completeness accepts true statements, soundness rejects false ones except negligible probability, and zero-knowledge hides extra information.'},
+  {topic:'crypto', q:'Why is the 3-coloring example useful for ZKPs?', options:['It shows proving knowledge of a solution without revealing the coloring','It shows how gas fees are burned','It explains mining pools','It stores exchange order books'], answer:0, explanation:'The prover can convince the verifier a valid coloring exists while randomizing colors to avoid leaking the solution.'},
+  {topic:'crypto', q:'What is circuit satisfiability used for in ZK systems?', options:['Representing computations as circuits whose correct execution can be proven','Replacing all smart contracts with wallets','Selecting validators randomly','Calculating fiat exchange rates'], answer:0, explanation:'Many ZK systems transform statements into arithmetic/Boolean circuits and prove knowledge of satisfying inputs.'},
+  {topic:'crypto', q:'What is the main privacy limitation of Bitcoin?', options:['It is pseudonymous, but transaction graph and network metadata can leak information','It has no public addresses','It hides all transaction values by default','It uses no signatures'], answer:0, explanation:'Bitcoin addresses are pseudonyms, but public transaction history and network analysis can reduce privacy.'},
+  {topic:'crypto', q:'What do Zcash shielded transactions aim to hide?', options:['Sender, recipient and amount','Only the block height','Only the transaction fee','Only the consensus algorithm'], answer:0, explanation:'Zcash uses zero-knowledge proofs and commitments to hide payment details while proving validity.'},
+  {topic:'crypto', q:'In simplified Zcash, what is a coin commitment?', options:['A hidden commitment to value, owner public key and randomness','A public list of all fiat balances','A validator vote','A gas refund receipt'], answer:0, explanation:'A shielded coin can be modeled as C = Com(v, pk, rho), hiding value and owner-related data.'},
+  {topic:'crypto', q:'What is a nullifier in anonymous blockchains?', options:['A serial number preventing double spending without revealing the spent coin','A public username','A mining difficulty parameter','An ERC-20 allowance'], answer:0, explanation:'Nullifiers are deterministic and unique for a coin, so the network can reject repeated spends while preserving unlinkability.'},
+  {topic:'crypto', q:'Why not use H(coin) as a nullifier?', options:['It would reveal which coin in the Merkle tree is being spent','It would be too expensive to compute','It would create a new coin automatically','It would disable ownership proofs'], answer:0, explanation:'If the nullifier directly hashes the coin commitment, observers can link it to the tree entry.'},
+  {topic:'crypto', q:'What does balance integrity mean in a shielded transaction?', options:['The value spent equals the value created plus fees, without revealing amounts','The transaction must be mined by a known miner','The user must reveal their identity','The wallet must be online for seven days'], answer:0, explanation:'ZK circuits can prove conservation of value, e.g. input value minus output value minus fee equals zero.'},
+
+  {topic:'defi', q:'What does non-custodial mean in DeFi?', options:['Users keep control of their private keys and funds','A bank stores all deposits','Only validators can withdraw funds','The protocol hides all code'], answer:0, explanation:'Non-custodial applications do not take custody of users’ keys; users authorize actions themselves.'},
+  {topic:'defi', q:'What is composability in DeFi?', options:['Protocols can be combined like “money legos” to build new products','Transactions cannot interact','Every contract must be closed source','Only one DApp can exist per chain'], answer:0, explanation:'Composable smart contracts allow services like swaps, lending, and derivatives to integrate with each other.'},
+  {topic:'defi', q:'In a limit order book, what is the spread?', options:['The difference between the highest bid and lowest ask','The gas used by a transaction','The amount of ETH burned','The number of validators online'], answer:0, explanation:'Bid is the best buy price, ask is the best sell price, and their gap is the spread.'},
+  {topic:'defi', q:'What is the core rule of a constant product market maker?', options:['x · y = k','x + y = gas','stake = hash rate','base fee = bid'], answer:0, explanation:'CPMM pools maintain the product of token reserves approximately constant during trades.'},
+  {topic:'defi', q:'What is slippage in an AMM?', options:['The difference between expected and executed price','A validator missing a block','A private key leak','A failed Merkle proof'], answer:0, explanation:'Large trades change pool reserves, moving the price and causing execution to differ from the initial quote.'},
+  {topic:'defi', q:'Why do decentralized lending protocols usually require overcollateralization?', options:['Crypto collateral is volatile, so loans need a safety buffer','Smart contracts cannot hold funds','Borrowers have no addresses','Interest rates are illegal'], answer:0, explanation:'Collateral can lose value quickly, so protocols require collateral above borrowed value to protect solvency.'},
+  {topic:'defi', q:'What happens when a loan health factor drops below 1?', options:['The position becomes liquidatable','The wallet phrase changes','The loan becomes anonymous','The base fee is burned twice'], answer:0, explanation:'A health factor below 1 means collateral no longer safely covers debt, so liquidators can close the position.'},
+  {topic:'defi', q:'What is a flash loan?', options:['An uncollateralized loan that must be repaid within the same transaction/block','A loan that lasts seven days','A loan only validators can take','A token airdrop'], answer:0, explanation:'If a flash loan is not repaid atomically, the transaction reverts, undoing the loan.'},
+  {topic:'defi', q:'What is MEV/BPS?', options:['Profit from including, excluding or reordering transactions in a block','The maximum size of a wallet seed','A zero-knowledge proof format','A type of hardware wallet'], answer:0, explanation:'Block producers/sequencers can extract value by controlling transaction ordering and inclusion.'},
+  {topic:'defi', q:'What is front-running?', options:['Placing a transaction before a victim to exploit expected effects','Executing only after finality','Deleting an old block','Burning a token supply'], answer:0, explanation:'Front-runners exploit knowledge of pending transactions by acting before them.'},
+  {topic:'defi', q:'What is a sandwich attack?', options:['Buy before a victim trade and sell after it to profit from price impact','A flash loan that never repays','A reentrancy defense pattern','A Merkle tree update'], answer:0, explanation:'The attacker surrounds the victim’s trade with two transactions, extracting profit from induced slippage.'},
+  {topic:'defi', q:'What is an oracle manipulation attack?', options:['Distorting price inputs used by smart contracts to trigger profitable outcomes','Changing a user’s seed phrase','Solving a hash puzzle faster','Reducing block gas limit'], answer:0, explanation:'Protocols relying on manipulable price feeds can be exploited if an attacker temporarily moves the referenced price.'},
+  {topic:'defi', q:'What made The DAO hack possible?', options:['A reentrancy bug where withdrawal was re-entered before balance update','A failed Merkle root','A base fee burn','A missing order book'], answer:0, explanation:'The attacker recursively called withdraw through a fallback function before the contract updated accounting.'},
+  {topic:'defi', q:'What is the Checks-Effects-Interactions idea meant to prevent?', options:['Reentrancy by updating internal state before external calls','Sybil attacks through PoW','Gas price auctions','ZK proof leakage'], answer:0, explanation:'Updating balances before sending funds reduces the chance of recursive withdrawal exploiting stale state.'},
+  {topic:'defi', q:'Before EIP-1559, how were Ethereum gas prices mainly determined?', options:['First-price auctions where users bid gas price','A fixed global price forever','Only validators chose randomly','By fiat exchange rates'], answer:0, explanation:'Users bid gas prices and miners prioritized higher bids, often causing priority gas auctions.'},
+  {topic:'defi', q:'What did EIP-1559 introduce?', options:['A protocol base fee, fee burning, and optional priority tip','Mandatory anonymous transactions','Removal of gas limits','Proof of Work for Ethereum'], answer:0, explanation:'EIP-1559 changed fee mechanics by algorithmically setting a base fee that is burned and adding user tips.'},
+  {topic:'defi', q:'Who receives the base fee under EIP-1559?', options:['Nobody; it is burned','The validator directly','The sender as a refund','The oracle provider'], answer:0, explanation:'The base fee is permanently removed from supply to reduce manipulation incentives.'},
+  {topic:'defi', q:'Why does Ethereum have a block gas limit?', options:['To cap computation per block and prevent DoS/state bloat','To force all users to pay the same tip','To hide transaction data','To eliminate validators'], answer:0, explanation:'Gas limits bound execution workload, block propagation cost, and state growth.'},
+
+  {topic:'scaling', q:'What is the blockchain trilemma?', options:['The tension between security, decentralization and scalability','A choice between wallets, exchanges and miners','A rule for selecting gas tips','A problem only for centralized databases'], answer:0, explanation:'Blockchains struggle to maximize all three properties simultaneously; improving one can weaken another.'},
+  {topic:'scaling', q:'What does scalability measure in blockchain?', options:['Ability to handle more workload without excessive latency or verification cost','Number of seed words in a wallet','Amount of ETH burned','Number of legal contracts'], answer:0, explanation:'Scalability concerns throughput, latency and resource cost as usage increases.'},
+  {topic:'scaling', q:'What is the Nakamoto coefficient?', options:['Minimum number of entities needed to control a majority of network resources','Number of hashes in a Merkle proof','Average gas price per block','Number of ERC standards'], answer:0, explanation:'It is a decentralization metric: higher values generally indicate less concentrated control.'},
+  {topic:'scaling', q:'What is a state channel?', options:['An off-chain protocol where participants exchange signed updates and settle on-chain','A public oracle feed','A new private key format','A block header field'], answer:0, explanation:'State channels move repeated interactions off-chain while anchoring opening/closing to L1.'},
+  {topic:'scaling', q:'What is a key trade-off of state channels?', options:['Participants must stay responsive and lock capital','They require no signatures','They reveal all private keys','They cannot reduce latency'], answer:0, explanation:'Channels are efficient but require liveness and capital locked in the channel.'},
+  {topic:'scaling', q:'What is sharding?', options:['Partitioning state/transaction processing into smaller sub-networks','Burning gas fees','Hiding all transactions with ZK','Using only one validator'], answer:0, explanation:'Sharding allows parallel processing by splitting responsibilities across shards.'},
+  {topic:'scaling', q:'What is a major security trade-off of sharding?', options:['A single shard may be easier to attack than the full network','It makes all users reveal identities','It prevents any parallelism','It removes consensus entirely'], answer:0, explanation:'If resources are split across shards, corrupting one shard may cost less than corrupting the whole network.'},
+  {topic:'scaling', q:'What is a modular blockchain architecture?', options:['Separating execution, consensus and data availability into specialized layers','Putting all tasks in one node only','A wallet with several accounts','A contract with many functions'], answer:0, explanation:'Modular designs let different layers specialize and scale independently.'},
+  {topic:'scaling', q:'What is data availability?', options:['Ensuring transaction data behind state updates is accessible for verification','Ensuring a token price is high','Ensuring validators know user passwords','Ensuring every transaction is private'], answer:0, explanation:'Without available data, nodes cannot independently reconstruct and verify state transitions.'},
+  {topic:'scaling', q:'What is a rollup?', options:['An L2 execution environment that posts transaction data or state updates to L1','A mining pool reward scheme','A hardware wallet backup','A type of oracle manipulation'], answer:0, explanation:'Rollups execute off-chain but anchor data/proofs/state commitments to L1.'},
+  {topic:'scaling', q:'What does a sequencer do in many rollups?', options:['Orders L2 transactions and submits batches/state roots','Generates user seed phrases','Sets fiat prices','Chooses all public keys'], answer:0, explanation:'Sequencers provide ordering and batching, often giving fast soft confirmations.'},
+  {topic:'scaling', q:'Why are Optimistic Rollups called “optimistic”?', options:['They assume transactions are valid unless challenged','They always finalize instantly on L1','They require no data availability','They hide all computation'], answer:0, explanation:'Optimistic systems post results first and rely on fraud proofs during a challenge window.'},
+  {topic:'scaling', q:'What is the dispute game in Optimistic Rollups?', options:['A process that isolates a disputed execution step for L1 verification','A token price auction','A wallet recovery game','A method to choose mnemonic words'], answer:0, explanation:'Fraud proof systems narrow disagreement to a single step, which L1 can execute to decide who is wrong.'},
+  {topic:'scaling', q:'Why do Optimistic Rollups often have delayed withdrawals?', options:['A challenge period is needed for fraud proofs','They cannot communicate with L1','They use no bridges','They require mining hardware'], answer:0, explanation:'Users wait so challengers have time to detect and prove invalid state transitions.'},
+  {topic:'scaling', q:'What security model do ZK rollups use?', options:['Validity proofs proving state transitions are correct','Fraud proofs only after seven days','Trusted centralized signatures only','No verification'], answer:0, explanation:'ZK rollups post proofs of correctness, so invalid state updates should not be accepted.'},
+  {topic:'scaling', q:'What is a zk-SNARK?', options:['A succinct non-interactive argument of knowledge','A validator slashing rule','A gas auction strategy','A centralized exchange wallet'], answer:0, explanation:'zk-SNARKs are compact proofs that can verify knowledge/correct execution without revealing secrets.'},
+  {topic:'scaling', q:'Why are ZK rollup withdrawals typically faster than optimistic withdrawals?', options:['Validity is proven proactively, so long fraud challenge delays are not needed','They never publish data','They use no bridges','They run only on Bitcoin'], answer:0, explanation:'Because correctness is proven before finalization, users do not need to wait for a fraud window.'},
+  {topic:'scaling', q:'What is the main downside of ZK rollups compared with optimistic rollups?', options:['Higher cryptographic and prover complexity','No ability to batch transactions','They cannot inherit L1 security','They require all users to mine'], answer:0, explanation:'Generating validity proofs is mathematically and computationally more complex.'},
+  {topic:'scaling', q:'How can ZK proofs help private identity?', options:['Prove a fact like age eligibility without revealing full personal data','Reveal passport data to every validator','Replace signatures entirely','Force all users to use one address'], answer:0, explanation:'ZK identity can prove attributes while keeping raw documents private.'},
+  {topic:'scaling', q:'What is ZK proof of solvency for exchanges?', options:['Showing liabilities are covered by assets without revealing all balances or wallet details','A way to hide insolvency','A new gas fee formula','A type of sandwich attack'], answer:0, explanation:'A CEX can prove Total Liabilities ≤ Total Assets while preserving competitive and user privacy.'}
+];
+
+let quiz = [];
+let current = 0;
+let answers = [];
+let checked = [];
+let lastSettings = null;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function normalizeQuestion(item) {
+  const pairs = item.options.map((text, i) => ({ text, correct: i === item.answer }));
+  const mixed = shuffle(pairs);
+  return { ...item, options: mixed.map(p => p.text), answer: mixed.findIndex(p => p.correct) };
+}
+
+function startQuiz(settings = null) {
+  const topic = settings?.topic || document.getElementById('topic').value;
+  const countValue = settings?.count || document.getElementById('count').value;
+  const mode = settings?.mode || document.getElementById('mode').value;
+  lastSettings = { topic, count: countValue, mode };
+  let pool = QUESTIONS.filter(q => topic === 'all' || q.topic === topic);
+  pool = shuffle(pool).map(normalizeQuestion);
+  const count = countValue === 'all' ? pool.length : Math.min(parseInt(countValue, 10), pool.length);
+  quiz = pool.slice(0, count);
+  current = 0;
+  answers = Array(quiz.length).fill(null);
+  checked = Array(quiz.length).fill(false);
+  document.getElementById('setup').classList.add('hidden');
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('quiz').classList.remove('hidden');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const item = quiz[current];
+  const mode = lastSettings.mode;
+  document.getElementById('qNumber').textContent = `Pregunta ${current + 1} / ${quiz.length}`;
+  document.getElementById('qTopic').textContent = topicLabel(item.topic);
+  document.getElementById('questionText').textContent = item.q;
+  document.getElementById('progress').style.width = `${((current + 1) / quiz.length) * 100}%`;
+  const optionsDiv = document.getElementById('options');
+  optionsDiv.innerHTML = '';
+  item.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.textContent = opt;
+    btn.onclick = () => chooseAnswer(idx);
+    if (answers[current] !== null) {
+      if (mode === 'instant' || checked[current]) {
+        btn.classList.add('disabled');
+        if (idx === item.answer) btn.classList.add('correct');
+        if (idx === answers[current] && idx !== item.answer) btn.classList.add('wrong');
+      } else if (idx === answers[current]) {
+        btn.style.borderColor = '#38bdf8';
+      }
+    }
+    optionsDiv.appendChild(btn);
+  });
+  renderFeedback();
+  document.getElementById('finishBtn').classList.toggle('hidden', current !== quiz.length - 1);
+  document.getElementById('nextBtn').classList.toggle('hidden', current === quiz.length - 1);
+}
+
+function chooseAnswer(idx) {
+  if (lastSettings.mode === 'instant' && checked[current]) return;
+  answers[current] = idx;
+  if (lastSettings.mode === 'instant') checked[current] = true;
+  renderQuestion();
+}
+
+function renderFeedback() {
+  const fb = document.getElementById('feedback');
+  const item = quiz[current];
+  if (answers[current] === null || lastSettings.mode === 'exam') {
+    fb.style.display = 'none';
+    return;
+  }
+  const ok = answers[current] === item.answer;
+  fb.className = `feedback ${ok ? 'ok' : 'bad'}`;
+  fb.style.display = 'block';
+  fb.innerHTML = `<h3>${ok ? '✅ Correcto' : '❌ Incorrecto'}</h3>
+    <p><strong>Respuesta correcta:</strong> ${item.options[item.answer]}</p>
+    <p><strong>Justificación:</strong> ${item.explanation}</p>`;
+}
+
+function nextQuestion() { if (current < quiz.length - 1) { current++; renderQuestion(); } }
+function prevQuestion() { if (current > 0) { current--; renderQuestion(); } }
+
+function finishQuiz() {
+  if (answers.some(a => a === null)) {
+    if (!confirm('Hay preguntas sin responder. ¿Quieres terminar igualmente?')) return;
+  }
+  document.getElementById('quiz').classList.add('hidden');
+  const total = quiz.length;
+  const right = quiz.reduce((acc, q, i) => acc + (answers[i] === q.answer ? 1 : 0), 0);
+  const wrong = total - right;
+  const pct = Math.round((right / total) * 100);
+  document.getElementById('scorePct').textContent = pct + '%';
+  document.getElementById('rightCount').textContent = right;
+  document.getElementById('wrongCount').textContent = wrong;
+  document.getElementById('totalCount').textContent = total;
+  const review = document.getElementById('review');
+  review.innerHTML = '';
+  quiz.forEach((q, i) => {
+    const user = answers[i];
+    const ok = user === q.answer;
+    const div = document.createElement('div');
+    div.className = 'review-item';
+    div.innerHTML = `<p class="small">${topicLabel(q.topic)} · Pregunta ${i + 1}</p>
+      <h3>${ok ? '✅' : '❌'} ${q.q}</h3>
+      <p><strong>Tu respuesta:</strong> ${user === null ? 'Sin responder' : q.options[user]}</p>
+      <p><strong>Correcta:</strong> ${q.options[q.answer]}</p>
+      <p><strong>Justificación:</strong> ${q.explanation}</p>`;
+    review.appendChild(div);
+  });
+  document.getElementById('results').style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function restartSame() { startQuiz(lastSettings); }
+function showSetup() {
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('setup').classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function topicLabel(topic) {
+  return {
+    fundamentals: 'Fundamentals', crypto: 'Cryptography & Privacy', smart: 'Smart contracts & wallets',
+    defi: 'DeFi & attacks', scaling: 'Scaling & rollups'
+  }[topic] || topic;
+}
+</script>
+</body>
+</html>
